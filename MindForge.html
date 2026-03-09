@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <meta name="theme-color" content="#ff6b35"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <title>MindForge</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --forge: #ff6b35; --forge-dark: #e8431a;
+      --bg: #0d0d1a; --text: #ffffff;
+      --muted: rgba(255,255,255,0.45);
+      --border: rgba(255,107,53,0.25);
+      --card: rgba(255,255,255,0.04);
+      --green: #0e6e55; --green-dark: #1a5c2a;
+    }
+    html, body {
+      height: 100%; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
+    }
+    .screen {
+      min-height: 100vh;
+      background: linear-gradient(160deg, #0d0d1a 0%, #1a1a2e 45%, #16213e 100%);
+      display: flex; flex-direction: column; align-items: center;
+      padding: 48px 16px 40px; overflow-y: auto;
+    }
+    .hidden { display: none !important; }
+    .logo { text-align: center; margin-bottom: 36px; }
+    .logo-icon { font-size: 52px; display: block; margin-bottom: 8px; }
+    .logo-name { font-size: 34px; font-weight: 900; letter-spacing: 6px; color: var(--forge); text-transform: uppercase; animation: glow 3s ease-in-out infinite; }
+    .logo-tag { color: var(--muted); font-size: 13px; margin-top: 8px; }
+    .card {
+      background: var(--card); backdrop-filter: blur(20px);
+      border: 1px solid var(--border); border-radius: 24px;
+      padding: 28px 24px; width: 100%; max-width: 480px;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+    }
+    .label { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,107,53,0.75); display: block; margin-bottom: 8px; }
+    .input {
+      width: 100%; padding: 14px 16px; border-radius: 12px;
+      border: 2px solid rgba(255,107,53,0.3);
+      background: rgba(255,255,255,0.05); color: white;
+      font-size: 15px; outline: none; caret-color: var(--forge);
+      transition: border 0.2s; font-family: inherit;
+    }
+    .input:focus { border-color: var(--forge); }
+    .input::placeholder { color: rgba(255,255,255,0.25); }
+    .btn-primary {
+      width: 100%; padding: 15px 0; border-radius: 12px; border: none;
+      font-size: 16px; font-weight: 700; cursor: pointer;
+      background: linear-gradient(135deg, var(--forge), var(--forge-dark));
+      color: white; box-shadow: 0 4px 20px rgba(255,107,53,0.4);
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      transition: all 0.2s; font-family: inherit;
+    }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:disabled { background: rgba(255,107,53,0.2); color: rgba(255,255,255,0.3); box-shadow: none; cursor: not-allowed; }
+    .btn-green {
+      width: 100%; padding: 15px 0; border-radius: 12px; border: none;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+      background: linear-gradient(135deg, var(--green), var(--green-dark));
+      color: white; box-shadow: 0 4px 16px rgba(14,110,85,0.4);
+      text-decoration: none; display: block; text-align: center;
+      margin-bottom: 10px; font-family: inherit;
+    }
+    .btn-green:active { transform: scale(0.98); }
+    .btn-ghost {
+      width: 100%; padding: 12px 0; border-radius: 12px;
+      background: transparent; color: var(--muted);
+      border: 1px solid rgba(255,255,255,0.1); font-size: 14px;
+      cursor: pointer; font-family: inherit;
+    }
+
+    /* LOGIN */
+    .login-intro { background: rgba(255,107,53,0.08); border: 1px solid rgba(255,107,53,0.2); border-radius: 14px; padding: 16px 18px; margin-bottom: 24px; }
+    .login-intro p { font-size: 13px; color: rgba(255,255,255,0.7); line-height: 1.6; }
+    .login-intro a { color: var(--forge); text-decoration: none; font-weight: 700; }
+    .login-step { display: flex; align-items: flex-start; gap: 10px; margin-top: 10px; }
+    .step-num { background: var(--forge); color: white; border-radius: 50%; width: 22px; height: 22px; min-width: 22px; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+    .step-text { font-size: 12px; color: rgba(255,255,255,0.65); line-height: 1.6; padding-top: 2px; }
+    .key-wrap { position: relative; margin-bottom: 8px; }
+    .key-toggle { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--muted); cursor: pointer; font-size: 18px; padding: 4px; }
+    .key-hint { font-size: 11px; color: var(--muted); margin-bottom: 20px; margin-top: 6px; line-height: 1.5; }
+    .key-hint span { color: rgba(255,107,53,0.8); }
+    .security-badge { display: flex; align-items: center; gap: 10px; background: rgba(14,110,85,0.1); border: 1px solid rgba(14,110,85,0.3); border-radius: 10px; padding: 10px 14px; margin-bottom: 20px; font-size: 12px; color: rgba(255,255,255,0.6); line-height: 1.5; }
+
+    /* APP */
+    .settings-bar { width: 100%; max-width: 480px; display: flex; justify-content: flex-end; margin-bottom: 8px; }
+    .settings-btn { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: var(--muted); border-radius: 20px; padding: 6px 14px; font-size: 12px; cursor: pointer; font-family: inherit; }
+    .lang-row { display: flex; gap: 10px; margin-bottom: 22px; }
+    .lang-btn { flex: 1; padding: 11px 0; border-radius: 10px; font-size: 14px; cursor: pointer; border: 2px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.03); color: var(--muted); font-weight: 500; font-family: inherit; transition: all 0.2s; }
+    .lang-btn.active { border-color: var(--forge); background: rgba(255,107,53,0.15); color: var(--forge); font-weight: 700; }
+    .chips-label { font-size: 11px; color: var(--muted); font-weight: 700; letter-spacing: 1px; margin-bottom: 8px; display: block; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 24px; }
+    .chip { padding: 5px 13px; border-radius: 20px; font-size: 12px; cursor: pointer; border: 1px solid rgba(255,107,53,0.3); background: rgba(255,107,53,0.08); color: rgba(255,107,53,0.85); font-family: inherit; transition: transform 0.15s; }
+    .chip:active { transform: scale(0.95); }
+    .progress { text-align: center; margin-top: 14px; color: var(--forge); font-size: 13px; font-weight: 700; animation: fadeIn 0.3s ease; }
+    .progress-bar-wrap { width: 100%; height: 4px; background: rgba(255,107,53,0.15); border-radius: 4px; margin-top: 10px; overflow: hidden; }
+    .progress-bar { height: 100%; background: var(--forge); border-radius: 4px; animation: progressAnim 2s ease-in-out infinite; }
+    .error-box { margin-top: 14px; padding: 12px 16px; background: rgba(155,44,44,0.2); border: 1px solid #9b2c2c; border-radius: 10px; color: #fc8181; font-size: 13px; text-align: center; animation: fadeIn 0.3s ease; }
+    .result { margin-top: 20px; animation: fadeIn 0.4s ease; }
+    .preview-box { background: rgba(255,255,255,0.04); border-radius: 14px; padding: 16px 18px; border: 1px solid rgba(255,255,255,0.08); margin-bottom: 14px; }
+    .preview-title { font-weight: 700; color: var(--forge); font-size: 13px; margin-bottom: 10px; }
+    .kw-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .kw-chip { border-radius: 20px; padding: 3px 12px; font-size: 12px; font-weight: 700; }
+    .golden { padding: 9px 14px; background: rgba(255,107,53,0.1); border: 1px solid rgba(255,107,53,0.3); border-radius: 8px; color: var(--forge); font-size: 12px; font-weight: 700; }
+    .dots { display: inline-flex; gap: 4px; align-items: center; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--forge); animation: bounce 1.2s infinite; }
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+    .footer { color: rgba(255,255,255,0.18); font-size: 11px; margin-top: 28px; letter-spacing: 1px; text-align: center; }
+
+    @keyframes glow { 0%,100%{text-shadow:0 0 10px #ff6b35,0 0 20px #ff6b3580}50%{text-shadow:0 0 20px #ff6b35,0 0 40px #ff6b3566} }
+    @keyframes bounce { 0%,80%,100%{transform:scale(0.6);opacity:0.4}40%{transform:scale(1);opacity:1} }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)} }
+    @keyframes progressAnim { 0%{width:0%;margin-left:0}50%{width:70%;margin-left:15%}100%{width:0%;margin-left:100%} }
+  </style>
+</head>
+<body>
+
+<!-- ══ SCREEN 1: LOGIN ══ -->
+<div id="screen-login" class="screen">
+  <div class="logo">
+    <span class="logo-icon">⚒</span>
+    <div class="logo-name">MindForge</div>
+    <div class="logo-tag">Forgia le tue mappe concettuali con l'AI</div>
+  </div>
+
+  <div class="card">
+    <div class="login-intro">
+      <p>Per usare MindForge hai bisogno di una <strong style="color:var(--forge)">API key di Anthropic</strong> — è gratuita per iniziare.</p>
+      <div class="login-step">
+        <div class="step-num">1</div>
+        <div class="step-text">Vai su <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> → crea account gratuito</div>
+      </div>
+      <div class="login-step">
+        <div class="step-num">2</div>
+        <div class="step-text">Vai su <strong style="color:white">API Keys</strong> → <strong style="color:white">Create Key</strong> → copia la chiave</div>
+      </div>
+      <div class="login-step">
+        <div class="step-num">3</div>
+        <div class="step-text">Incolla la chiave qui sotto — inizia con <span style="color:var(--forge)">sk-ant-...</span></div>
+      </div>
+    </div>
+
+    <span class="label">La tua API Key</span>
+    <div class="key-wrap">
+      <input class="input" id="key-input" type="password"
+        placeholder="sk-ant-api03-..."
+        style="padding-right:48px"
+        onkeydown="if(event.key==='Enter')saveKey()"/>
+      <button class="key-toggle" id="key-eye" onclick="toggleKey()">👁</button>
+    </div>
+    <p class="key-hint">
+      💡 Ogni mappa costa ~<span>0,01–0,02$</span>. Con i <span>5$ di credito gratuito</span> generi circa 300 mappe.
+    </p>
+    <div class="security-badge">
+      🔒 La chiave è salvata <strong style="color:#4ade80;margin:0 3px;">solo su questo dispositivo</strong> — mai trasmessa ad altri server
+    </div>
+
+    <button class="btn-primary" onclick="saveKey()">⚒ Entra in MindForge</button>
+    <div class="error-box hidden" id="login-error">
+      ❌ <span id="login-error-text">Chiave non valida. Deve iniziare con "sk-ant-"</span>
+    </div>
+  </div>
+  <div class="footer">⚒ MINDFORGE • Powered by Claude AI • 2026</div>
+</div>
+
+
+<!-- ══ SCREEN 2: APP ══ -->
+<div id="screen-app" class="screen hidden">
+  <div class="logo">
+    <span class="logo-icon">⚒</span>
+    <div class="logo-name">MindForge</div>
+    <div class="logo-tag" id="tagline">Forgia le tue mappe concettuali con l'AI</div>
+  </div>
+
+  <div class="settings-bar">
+    <button class="settings-btn" onclick="showLogin()">⚙️ Cambia chiave API</button>
+  </div>
+
+  <div class="card">
+    <span class="label" id="lbl-lang">Lingua della mappa</span>
+    <div class="lang-row">
+      <button class="lang-btn active" id="btn-it" onclick="setLang('it')">🇮🇹 Italiano</button>
+      <button class="lang-btn" id="btn-en" onclick="setLang('en')">🇬🇧 English</button>
+    </div>
+
+    <div style="margin-bottom:16px">
+      <span class="label" id="lbl-topic">Argomento</span>
+      <input class="input" id="topic-input" type="text"
+        placeholder="Es. Istituzioni UE, Fotosintesi..."
+        onkeydown="if(event.key==='Enter')forge()"/>
+    </div>
+
+    <span class="chips-label" id="lbl-examples">Suggerimenti:</span>
+    <div class="chips" id="chips-wrap"></div>
+
+    <button class="btn-primary" id="forge-btn" onclick="forge()">⚡ Forgia la Mappa</button>
+
+    <div class="progress hidden" id="progress-wrap">
+      <span id="progress-text"></span>
+      <div class="progress-bar-wrap"><div class="progress-bar"></div></div>
+    </div>
+
+    <div class="error-box hidden" id="error-box">
+      ❌ <span id="error-text"></span>
+    </div>
+
+    <div class="result hidden" id="result-wrap">
+      <div class="preview-box">
+        <div class="preview-title" id="preview-title">✅ Anteprima: <span id="preview-map-title"></span></div>
+        <div class="kw-chips" id="kw-chips"></div>
+        <div class="golden" id="golden-rule"></div>
+      </div>
+      <a class="btn-green" id="dl-link" href="#" download="MindForge_map.doc">⬇️ Scarica Word</a>
+      <button class="btn-ghost" onclick="resetForge()">🔄 Nuova Mappa</button>
+    </div>
+  </div>
+
+  <div class="footer">⚒ MINDFORGE • Powered by Claude AI • 2026</div>
+</div>
+
+
+<script>
+// ══════════════════════
+// COSTANTI
+// ══════════════════════
+const STORAGE_KEY = 'mindforge_api_key';
+let lang = 'it', apiKey = '', docUrl = null;
+
+const EXAMPLES = {
+  it: ['Istituzioni UE','Processo legislativo UE','Cambiamento climatico','Rinascimento','Sistema nervoso','Intelligenza artificiale','Prima Guerra Mondiale','Diritti umani'],
+  en: ['EU Institutions','Climate Change','Human Rights','World War II','Artificial Intelligence','Solar System','French Revolution','Industrial Revolution'],
+};
+
+const UI = {
+  it: {
+    tagline: "Forgia le tue mappe concettuali con l'AI",
+    lblLang: 'Lingua della mappa', lblTopic: 'Argomento',
+    placeholder: 'Es. Istituzioni UE, Fotosintesi, Prima Guerra Mondiale...',
+    lblEx: 'Suggerimenti:',
+    btn: '⚡ Forgia la Mappa', btnLoad: 'Forgiatura in corso...',
+    dl: '⬇️ Scarica Word', reset: '🔄 Nuova Mappa',
+    preview: 'Anteprima',
+    err: 'Errore di generazione. Controlla la connessione e la chiave API, poi riprova.',
+    steps: ['📡 Analisi argomento...', '🧠 Strutturazione contenuti...', '📝 Costruzione documento...'],
+    table: 'TABELLA RIASSUNTIVA', traps: 'ERRORI FREQUENTI', golden: 'THE GOLDEN RULE',
+  },
+  en: {
+    tagline: 'Forge your concept maps with AI',
+    lblLang: 'Map language', lblTopic: 'Topic',
+    placeholder: 'E.g. EU Institutions, Photosynthesis, World War II...',
+    lblEx: 'Suggestions:',
+    btn: '⚡ Forge the Map', btnLoad: 'Forging...',
+    dl: '⬇️ Download Word', reset: '🔄 New Map',
+    preview: 'Preview',
+    err: 'Generation error. Check your connection and API key, then try again.',
+    steps: ['📡 Analysing topic...', '🧠 Structuring content...', '📝 Building document...'],
+    table: 'SUMMARY TABLE', traps: 'COMMON MISTAKES', golden: 'THE GOLDEN RULE',
+  },
+};
+
+const CC = [
+  {bg:'DCE8FF',b:'003399'},{bg:'D4F0E8',b:'0e6e55'},
+  {bg:'D4EAF5',b:'0e4a6b'},{bg:'EAD4F5',b:'5a1a6b'},
+  {bg:'FDE8D4',b:'b35000'},{bg:'FDD4D4',b:'9b2c2c'},
+  {bg:'D4F0DC',b:'1a5c2a'},
+];
+
+// ══════════════════════
+// INIT
+// ══════════════════════
+function init() {
+  try {
+    const k = localStorage.getItem(STORAGE_KEY);
+    if (k && k.startsWith('sk-ant-')) { apiKey = k; showApp(); return; }
+  } catch(e) {}
+  showLogin();
+}
+
+// ══════════════════════
+// NAVIGAZIONE
+// ══════════════════════
+function showLogin() {
+  document.getElementById('screen-login').classList.remove('hidden');
+  document.getElementById('screen-app').classList.add('hidden');
+}
+
+function showApp() {
+  document.getElementById('screen-login').classList.add('hidden');
+  document.getElementById('screen-app').classList.remove('hidden');
+  renderChips(); applyUI();
+}
+
+// ══════════════════════
+// CHIAVE API
+// ══════════════════════
+function toggleKey() {
+  const i = document.getElementById('key-input');
+  const e = document.getElementById('key-eye');
+  i.type = i.type === 'password' ? 'text' : 'password';
+  e.textContent = i.type === 'password' ? '👁' : '🙈';
+}
+
+function saveKey() {
+  const v = document.getElementById('key-input').value.trim();
+  const errBox = document.getElementById('login-error');
+  if (!v.startsWith('sk-ant-')) {
+    errBox.classList.remove('hidden');
+    document.getElementById('login-error-text').textContent = 'Chiave non valida. Deve iniziare con "sk-ant-"';
+    return;
+  }
+  errBox.classList.add('hidden');
+  apiKey = v;
+  try { localStorage.setItem(STORAGE_KEY, v); } catch(e) {}
+  showApp();
+}
+
+// ══════════════════════
+// UI
+// ══════════════════════
+function applyUI() {
+  const t = UI[lang];
+  document.getElementById('tagline').textContent = t.tagline;
+  document.getElementById('lbl-lang').textContent = t.lblLang;
+  document.getElementById('lbl-topic').textContent = t.lblTopic;
+  document.getElementById('lbl-examples').textContent = t.lblEx;
+  document.getElementById('topic-input').placeholder = t.placeholder;
+  document.getElementById('forge-btn').textContent = t.btn;
+  const dl = document.getElementById('dl-link');
+  if (dl) dl.textContent = t.dl;
+  const rb = document.querySelector('#screen-app .btn-ghost');
+  if (rb) rb.textContent = t.reset;
+}
+
+function setLang(l) {
+  lang = l;
+  document.getElementById('btn-it').classList.toggle('active', l === 'it');
+  document.getElementById('btn-en').classList.toggle('active', l === 'en');
+  renderChips(); applyUI();
+}
+
+function renderChips() {
+  document.getElementById('chips-wrap').innerHTML =
+    EXAMPLES[lang].map(ex => `<button class="chip" onclick="setTopic('${ex}')">${ex}</button>`).join('');
+}
+
+function setTopic(t) {
+  document.getElementById('topic-input').value = t;
+  document.getElementById('topic-input').focus();
+}
+
+// ══════════════════════
+// STATUS
+// ══════════════════════
+function setStatus(s, msg) {
+  const t = UI[lang];
+  ['progress-wrap','error-box','result-wrap'].forEach(id =>
+    document.getElementById(id).classList.add('hidden'));
+  const btn = document.getElementById('forge-btn');
+  btn.disabled = false; btn.textContent = t.btn;
+
+  if (s === 'loading') {
+    btn.disabled = true;
+    btn.innerHTML = `<span class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span> ${t.btnLoad}`;
+    document.getElementById('progress-wrap').classList.remove('hidden');
+    document.getElementById('progress-text').textContent = msg || t.steps[0];
+  } else if (s === 'error') {
+    document.getElementById('error-box').classList.remove('hidden');
+    document.getElementById('error-text').textContent = t.err;
+  } else if (s === 'done') {
+    document.getElementById('result-wrap').classList.remove('hidden');
+  }
+}
+
+function setProgress(msg) {
+  document.getElementById('progress-text').textContent = msg;
+}
+
+// ══════════════════════
+// GENERA MAPPA
+// ══════════════════════
+async function forge() {
+  const topic = document.getElementById('topic-input').value.trim();
+  if (!topic) return;
+  const t = UI[lang];
+  setStatus('loading', t.steps[0]);
+  if (docUrl) { URL.revokeObjectURL(docUrl); docUrl = null; }
+
+  const sys = lang === 'it'
+    ? `Sei un esperto creatore di mappe concettuali visive e didattiche. Dato un argomento produci una mappa strutturata ricca di informazioni. Rispondi SOLO con JSON valido, senza markdown, senza backtick, senza testo aggiuntivo. Struttura esatta: {"title":"Titolo principale","subtitle":"Breve descrizione","sections":[{"icon":"emoji","title":"Titolo sezione","keyword":"PAROLA CHIAVE","bullets":["punto 1","punto 2","punto 3","punto 4"],"note":"Nota o fatto chiave"}],"golden_rule":"La regola o concetto fondamentale da ricordare","traps":["Errore comune 1","Errore comune 2","Errore comune 3"],"summary_rows":[{"col1":"","col2":"","col3":""}],"summary_headers":["Colonna 1","Colonna 2","Colonna 3"],"footer":"MindForge • 2026"} — Produci esattamente 6-7 sezioni dense. 3-4 traps. 5-8 summary_rows.`
+    : `You are an expert creator of visual educational concept maps. Given a topic produce a rich structured map. Reply ONLY with valid JSON, no markdown, no backticks, no extra text. Exact structure: {"title":"Main title","subtitle":"Brief description","sections":[{"icon":"emoji","title":"Section title","keyword":"KEY WORD","bullets":["point 1","point 2","point 3","point 4"],"note":"Key note or fact"}],"golden_rule":"The core rule or concept to remember","traps":["Common mistake 1","Common mistake 2","Common mistake 3"],"summary_rows":[{"col1":"","col2":"","col3":""}],"summary_headers":["Column 1","Column 2","Column 3"],"footer":"MindForge • 2026"} — Produce exactly 6-7 dense sections. 3-4 traps. 5-8 summary_rows.`;
+
+  try {
+    setTimeout(() => setProgress(t.steps[1]), 1500);
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: sys,
+        messages: [{ role: 'user', content: topic }]
+      })
+    });
+
+    // Gestione errori API
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      console.error('API error:', res.status, errData);
+      if (res.status === 401) {
+        try { localStorage.removeItem(STORAGE_KEY); } catch(e) {}
+        document.getElementById('login-error').classList.remove('hidden');
+        document.getElementById('login-error-text').textContent =
+          'Chiave API non valida o scaduta. Inseriscine una nuova.';
+        showLogin();
+        return;
+      }
+      throw new Error('API error ' + res.status);
+    }
+
+    const data = await res.json();
+    const raw = (data.content || []).map(b => b.text || '').join('');
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+
+    setProgress(t.steps[2]);
+    buildDoc(parsed, topic);
+
+  } catch(e) {
+    console.error('Forge error:', e);
+    setStatus('error');
+  }
+}
+
+// ══════════════════════
+// COSTRUISCE WORD DOC
+// ══════════════════════
+function buildDoc(d, topic) {
+  const t = UI[lang];
+
+  const cards = (d.sections || []).map((s, i) => {
+    const c = CC[i % CC.length];
+    const bullets = (s.bullets || []).map(b =>
+      `<li style="font-size:11pt;color:#1a202c;margin:3px 0;font-family:Arial;">${b}</li>`
+    ).join('');
+    const w = Math.floor(100 / Math.min(d.sections.length, 4));
+    return `<td style="width:${w}%;vertical-align:top;padding:6px;">
+      <table style="width:100%;border:2.5px solid #${c.b};border-collapse:collapse;">
+        <tr><td style="background:#${c.b};padding:12px;text-align:center;">
+          <div style="font-size:24pt;">${s.icon}</div>
+          <div style="font-weight:bold;font-size:11pt;color:white;font-family:Arial;margin-top:4px;">${s.title}</div>
+        </td></tr>
+        <tr><td style="background:#${c.bg};padding:12px;">
+          <ul style="margin:0;padding-left:16px;">${bullets}</ul>
+          ${s.note ? `<div style="margin-top:8px;font-size:9pt;color:#${c.b};font-style:italic;font-family:Arial;">💡 ${s.note}</div>` : ''}
+          <div style="margin-top:10px;background:#${c.b};color:white;font-weight:bold;font-size:10pt;font-family:Arial;text-align:center;padding:5px 10px;border-radius:20px;">${s.keyword}</div>
+        </td></tr>
+      </table>
+    </td>`;
+  });
+
+  const rows = [];
+  for (let i = 0; i < cards.length; i += 4)
+    rows.push(`<tr>${cards.slice(i, i+4).join('')}</tr>`);
+
+  const trapHtml = (d.traps || []).map((tr, i) =>
+    `<tr>
+      <td style="background:#FFF3CD;font-weight:bold;font-size:16pt;color:#92600a;font-family:Arial;padding:8px;text-align:center;width:40px;">${'①②③④'[i]}</td>
+      <td style="background:#FFFBEA;font-size:10.5pt;color:#1a202c;font-family:Arial;padding:8px 14px;border-bottom:1px solid #EEE8C0;">${tr}</td>
+    </tr>`
+  ).join('');
+
+  const sumH = (d.summary_headers || []).map(h =>
+    `<td style="background:#1a5c2a;color:white;font-weight:bold;font-size:10.5pt;font-family:Arial;padding:8px;text-align:center;">${h}</td>`
+  ).join('');
+
+  const sumR = (d.summary_rows || []).map((row, ri) =>
+    `<tr>${[row.col1, row.col2, row.col3].map(v =>
+      `<td style="background:${ri % 2 === 0 ? '#F0F7F0' : '#FFF'};font-size:10pt;color:#1a202c;font-family:Arial;padding:6px 12px;border-bottom:1px solid #D0E8D0;">${v || ''}</td>`
+    ).join('')}</tr>`
+  ).join('');
+
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office"
+    xmlns:w="urn:schemas-microsoft-com:office:word"
+    xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="UTF-8"/></head>
+<body style="margin:0;padding:20px;background:#f0f4f8;font-family:Arial,sans-serif;">
+
+<table style="width:100%;background:#16213e;margin-bottom:14px;">
+  <tr><td style="padding:24px 36px;text-align:center;">
+    <div style="font-size:13pt;font-weight:900;color:#ff6b35;letter-spacing:6px;font-family:Arial;">⚒ MINDFORGE</div>
+    <div style="font-size:26pt;font-weight:bold;color:#ffffff;font-family:Arial;margin:10px 0;">${d.title}</div>
+    <div style="font-size:11pt;color:#a0aec0;font-family:Arial;">${d.subtitle}</div>
+  </td></tr>
+</table>
+
+<table style="width:100%;margin-bottom:14px;border-collapse:collapse;">${rows.join('')}</table>
+
+<table style="width:100%;margin-bottom:14px;border-collapse:collapse;">
+  <tr>
+    <td style="width:46%;vertical-align:top;padding-right:10px;">
+      <table style="width:100%;border:2px solid #FFCC00;border-collapse:collapse;">
+        <tr><td colspan="2" style="background:#FFFBEA;padding:12px;font-weight:bold;font-size:13pt;color:#92600a;font-family:Arial;border-bottom:2px solid #FFCC00;">⚠️ ${t.traps}</td></tr>
+        ${trapHtml}
+      </table>
+    </td>
+    <td style="width:54%;vertical-align:top;padding-left:10px;">
+      <table style="width:100%;border:2px solid #1a5c2a;border-collapse:collapse;">
+        <tr><td colspan="3" style="background:#D4F0DC;padding:12px;font-weight:bold;font-size:13pt;color:#1a5c2a;font-family:Arial;border-bottom:2px solid #1a5c2a;">📊 ${t.table}</td></tr>
+        <tr>${sumH}</tr>
+        ${sumR}
+      </table>
+    </td>
+  </tr>
+</table>
+
+<table style="width:100%;background:#16213e;margin-bottom:10px;">
+  <tr><td style="padding:16px 36px;text-align:center;">
+    <div style="font-size:8pt;color:#ff6b35;font-weight:bold;font-family:Arial;letter-spacing:2px;margin-bottom:6px;">⚒ ${t.golden}</div>
+    <div style="font-size:13pt;font-weight:bold;color:#ffffff;font-family:Arial;">"${d.golden_rule}"</div>
+  </td></tr>
+</table>
+
+<div style="text-align:center;font-size:9pt;color:#718096;font-family:Arial;">⚒ ${d.footer}</div>
+</body></html>`;
+
+  const blob = new Blob([html], { type: 'application/msword;charset=utf-8' });
+  docUrl = URL.createObjectURL(blob);
+
+  const safe = topic.replace(/[^a-zA-Z0-9_\-àèéìòùÀÈÉÌÒÙ ]/g, '').trim().replace(/ +/g, '_');
+  const link = document.getElementById('dl-link');
+  link.href = docUrl;
+  link.download = `MindForge_${safe}.doc`;
+
+  document.getElementById('preview-map-title').textContent = d.title;
+  document.getElementById('preview-title').innerHTML = `✅ ${UI[lang].preview}: <span>${d.title}</span>`;
+  document.getElementById('kw-chips').innerHTML = (d.sections || []).map((s, i) => {
+    const c = CC[i % CC.length];
+    return `<span class="kw-chip" style="background:#${c.bg}33;color:#${c.bg};border:1px solid #${c.b}66;">${s.icon} ${s.keyword}</span>`;
+  }).join('');
+  document.getElementById('golden-rule').textContent = `⚒ "${d.golden_rule}"`;
+
+  setStatus('done');
+}
+
+function resetForge() {
+  setStatus('idle');
+  document.getElementById('topic-input').value = '';
+  if (docUrl) { URL.revokeObjectURL(docUrl); docUrl = null; }
+}
+
+init();
+</script>
+</body>
+</html>
